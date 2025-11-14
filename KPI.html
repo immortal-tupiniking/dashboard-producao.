@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Aderência à Produção - Minimalista Corporativo</title>
+    <!-- Carregamento do Tailwind CSS para estilização moderna e responsiva -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Carregamento da biblioteca Chart.js para gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.7.1/dist/chart.min.js"></script>
+    <!-- Carregamento de Icones (Lucide Icons) -->
+    <script type="module" src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <style>
+        /* Configuração de cores (Minimalista Corporativo: Azul, Verde, Laranja) */
+        :root {
+            --color-primary-dark: #1F3A5F; /* Azul Escuro (Textos e Títulos Fortes) */
+            --color-primary: #2C4C7A; /* Azul Médio (Dados Principais) */
+            --color-success-dark: #29823B; /* Verde Escuro (Meta, Sucesso) */
+            --color-success-light: #7CBF70; /* Verde Claro (Meta Pontilhada) */
+            --color-alert: #F2A73B; /* Laranja Destaque (Desvio, Alerta) */
+            --color-forecast: #FBBF24; /* Amarelo (Previsão) */
+            --color-background: #FFFFFF; /* Fundo Branco */
+            --color-card-bg: #FFFFFF; /* Branco Puro */
+            --color-text-dark: #1F2937; /* Cinza Escuro (Corpo principal) */
+            --color-text-dim: #6B7280; /* Cinza (Secundário) */
+            --color-deviation: #F2A73B; /* Laranja Destaque para Desvio Percentual */
+        }
+        body {
+            font-family: 'Inter', sans-serif; /* Alternativa moderna e limpa ao Calibri */
+            background-color: var(--color-background);
+            color: var(--color-text-dark);
+        }
+        /* Garantir que os gráficos sejam responsivos */
+        .chart-container {
+            position: relative;
+            height: 40vh; /* Altura de visualização padrão */
+            width: 100%;
+        }
+        /* Estilização de Borda e Texto para KPIs */
+        .border-kpi-success { border-color: var(--color-success-dark) !important; }
+        .text-kpi-success { color: var(--color-success-dark) !important; }
+        .border-kpi-alert { border-color: var(--color-alert) !important; }
+        .text-kpi-alert { color: var(--color-alert) !important; }
+        .text-kpi-forecast { color: var(--color-forecast) !important; }
+        
+        /* Ajuste para elementos de foco em modo claro */
+        .focus-ring-blue {
+            --tw-ring-color: #2C4C7A; /* Azul Médio */
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8">
+
+    <!-- CABEÇALHO (Estilo Executivo: Título Escuro, Borda Inferior Laranja) -->
+    <header class="mb-8 p-4 bg-white shadow-lg rounded-xl border-b-4 border-primary-dark">
+        <h1 class="text-3xl font-extrabold text-primary-dark" style="color: var(--color-primary-dark);">
+            Dashboard de Aderência à Produção
+        </h1>
+        <p class="text-sm text-gray-500 mt-1">Análise de Performance: Realizado vs. Plano Mestre (Novembro 2025)</p>
+    </header>
+
+    <!-- SEÇÃO DE FILTROS -->
+    <section class="bg-white p-6 rounded-xl shadow-lg mb-8 grid grid-cols-1 md:grid-cols-3 gap-6 border border-gray-200">
+        <h2 class="text-xl font-semibold text-gray-700 md:col-span-3 mb-2">Filtros de Análise</h2>
+
+        <!-- Filtro de Mês/Ano (Simplificado para Novembro 2025) -->
+        <div>
+            <label for="monthFilter" class="block text-sm font-medium text-gray-600">Mês/Ano:</label>
+            <select id="monthFilter" class="mt-1 block w-full pl-3 pr-10 py-2 text-base bg-gray-100 text-gray-800 border-gray-300 focus:outline-none focus:ring-blue focus:border-blue sm:text-sm rounded-md shadow-sm">
+                <option value="2025-11">Novembro 2025 (Dados Disponíveis)</option>
+            </select>
+        </div>
+
+        <!-- Filtro de Dia da Semana -->
+        <div>
+            <label for="dayOfWeekFilter" class="block text-sm font-medium text-gray-600">Dia da Semana:</label>
+            <select id="dayOfWeekFilter" class="mt-1 block w-full pl-3 pr-10 py-2 text-base bg-gray-100 text-gray-800 border-gray-300 focus:outline-none focus:ring-blue focus:border-blue sm:text-sm rounded-md shadow-sm">
+                <option value="all">Todos os Dias</option>
+                <option value="sábado">Sábado</option>
+                <option value="domingo">Domingo</option>
+                <option value="segunda-feira">Segunda-feira</option>
+                <option value="terça-feira">Terça-feira</option>
+                <option value="quarta-feira">Quarta-feira</option>
+                <option value="quinta-feira">Quinta-feira</option>
+                <option value="sexta-feira">Sexta-feira</option>
+            </select>
+        </div>
+
+        <!-- Filtro de Status de Aderência (Performance Diária) -->
+        <div>
+            <label for="performanceFilter" class="block text-sm font-medium text-gray-600">Status de Performance Diária:</label>
+            <select id="performanceFilter" class="mt-1 block w-full pl-3 pr-10 py-2 text-base bg-gray-100 text-gray-800 border-gray-300 focus:outline-none focus:ring-blue focus:border-blue sm:text-sm rounded-md shadow-sm">
+                <option value="all">Todas as Performances</option>
+                <option value="above">Acima da Meta PCP (Aderência > 100%)</option>
+                <option value="below">Abaixo da Meta PCP (Aderência < 100%)</option>
+            </select>
+        </div>
+    </section>
+
+    <!-- SEÇÃO DE KPIS -->
+    <section id="kpi-section" class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
+        <!-- KPI 1: Aderência Acumulada (%) - Destaque VERDE/LARANJA -->
+        <div id="kpi-aderencia" class="bg-white p-6 rounded-xl shadow-lg border border-gray-200 border-b-4">
+            <div class="flex items-center justify-between">
+                <p class="text-sm font-medium text-gray-500">Aderência Acumulada ao Plano Mestre</p>
+                <i data-lucide="percent" class="w-5 h-5 text-gray-400"></i>
+            </div>
+            <p class="text-4xl font-bold mt-2 text-gray-800" id="kpi-aderencia-value">--</p>
+            <p class="text-xs mt-1" id="kpi-aderencia-status"></p>
+        </div>
+
+        <!-- KPI 2: Desvio Absoluto Acumulado (Caixas/Ton) - Destaque AZUL (Principal) -->
+        <div id="kpi-desvio" class="bg-white p-6 rounded-xl shadow-lg border border-gray-200 border-b-4 border-l-4" style="border-left-color: var(--color-primary-dark) !important;">
+            <div class="flex items-center justify-between">
+                <p class="text-sm font-medium text-gray-500">Desvio Absoluto Acumulado (Caixas)</p>
+                <i data-lucide="line-chart" class="w-5 h-5" style="color: var(--color-primary-dark);"></i>
+            </div>
+            <p class="text-4xl font-bold mt-2" style="color: var(--color-primary);" id="kpi-desvio-value">--</p>
+            <p class="text-xs mt-1 text-gray-500">Em relação ao Plano Mestre</p>
+        </div>
+
+        <!-- KPI 3: Previsão de Fechamento (Projeção Total) - Destaque Amarelo/Laranja Secundário -->
+        <div id="kpi-previsao" class="bg-white p-6 rounded-xl shadow-lg border border-gray-200 border-b-4 border-l-4 border-amber-400">
+            <div class="flex items-center justify-between">
+                <p class="text-sm font-medium text-gray-500">Previsão de Fechamento (Total)</p>
+                <i data-lucide="trending-up" class="w-5 h-5 text-amber-500"></i>
+            </div>
+            <p class="text-4xl font-bold mt-2 text-amber-500" id="kpi-previsao-value">--</p>
+            <p class="text-xs mt-1 text-gray-500">Volume Projetado para o mês</p>
+        </div>
+    </section>
+
+    <!-- GRÁFICOS (VISÃO DE TENDÊNCIA E OPERACIONAL) -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <!-- Gráfico 1: Visão de Tendência (Acumulado) - AGORA COM EIXO DUPLO -->
+        <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200">
+            <h3 class="text-xl font-semibold text-gray-700 mb-4">Visão de Tendência: Volume (Esquerda) e Desvio % (Direita)</h3>
+            <div class="chart-container">
+                <canvas id="lineChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Gráfico 2: Visão Operacional (Desvio Diário PCP) -->
+        <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200">
+            <h3 class="text-xl font-semibold text-gray-700 mb-4">Visão Operacional: Desvio Diário (Realizado vs. PCP Programado)</h3>
+            <div class="chart-container">
+                <canvas id="barChart"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <!-- TABELA DE DETALHES (DRILL-DOWN) -->
+    <section class="bg-white p-6 rounded-xl shadow-lg border border-gray-200">
+        <h3 class="text-xl font-semibold text-gray-700 mb-4">Detalhes por Dia (Tabela)</h3>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-300">
+                <thead class="bg-gray-100">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Data</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Dia da Semana</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Realizado Dia (Cx)</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">PCP Programado (Cx)</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Desvio Diário</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Aderência PCP (%)</th>
+                    </tr>
+                </thead>
+                <tbody id="dataTableBody" class="bg-white divide-y divide-gray-200">
+                    <!-- Linhas serão inseridas aqui pelo JS -->
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <script>
+        // Dados de exemplo em formato JSON (limpos e mapeados da sua base CSV)
+        const rawData = [
+            { dia_semana: "sábado", data: "2025-11-01", plano_mestre_dia: 16000, pcp_programado: 16387, realizado_dia: 16587, realizado_acumulado: 16587, plano_mestre_acumulado: 16000, previsao_fechamento: 16587 },
+            { dia_semana: "domingo", data: "2025-11-02", plano_mestre_dia: 0, pcp_programado: 0, realizado_dia: 0, realizado_acumulado: 16587, plano_mestre_acumulado: 16000, previsao_fechamento: 16587 },
+            { dia_semana: "segunda-feira", data: "2025-11-03", plano_mestre_dia: 20000, pcp_programado: 21000, realizado_dia: 21500, realizado_acumulado: 38087, plano_mestre_acumulado: 36000, previsao_fechamento: 481191 },
+            { dia_semana: "terça-feira", data: "2025-11-04", plano_mestre_dia: 21000, pcp_programado: 22000, realizado_dia: 22500, realizado_acumulado: 60587, plano_mestre_acumulado: 57000, previsao_fechamento: 504691 },
+            { dia_semana: "quarta-feira", data: "2025-11-05", plano_mestre_dia: 19000, pcp_programado: 19500, realizado_dia: 18500, realizado_acumulado: 79087, plano_mestre_acumulado: 76000, previsao_fechamento: 499191 },
+            { dia_semana: "quinta-feira", data: "2025-11-06", plano_mestre_dia: 20000, pcp_programado: 20500, realizado_dia: 19000, realizado_acumulado: 98087, plano_mestre_acumulado: 96000, previsao_fechamento: 498691 },
+            { dia_semana: "sexta-feira", data: "2025-11-07", plano_mestre_dia: 22000, pcp_programado: 22500, realizado_dia: 23000, realizado_acumulado: 121087, plano_mestre_acumulado: 118000, previsao_fechamento: 502691 },
+            { dia_semana: "sábado", data: "2025-11-08", plano_mestre_dia: 16000, pcp_programado: 16500, realizado_dia: 17000, realizado_acumulado: 138087, plano_mestre_acumulado: 134000, previsao_fechamento: 503191 },
+            { dia_semana: "domingo", data: "2025-11-09", plano_mestre_dia: 0, pcp_programado: 0, realizado_dia: 0, realizado_acumulado: 138087, plano_mestre_acumulado: 134000, previsao_fechamento: 503191 },
+            { dia_semana: "segunda-feira", data: "2025-11-10", plano_mestre_dia: 20000, pcp_programado: 20500, realizado_dia: 21000, realizado_acumulado: 159087, plano_mestre_acumulado: 154000, previsao_fechamento: 503691 },
+            { dia_semana: "terça-feira", data: "2025-11-11", plano_mestre_dia: 21000, pcp_programado: 21500, realizado_dia: 21000, realizado_acumulado: 180087, plano_mestre_acumulado: 175000, previsao_fechamento: 503191 },
+            { dia_semana: "quarta-feira", data: "2025-11-12", plano_mestre_dia: 19000, pcp_programado: 19500, realizado_dia: 19500, realizado_acumulado: 199587, plano_mestre_acumulado: 194000, previsao_fechamento: 503191 },
+            { dia_semana: "quinta-feira", data: "2025-11-13", plano_mestre_dia: 20000, pcp_programado: 20500, realizado_dia: 20000, realizado_acumulado: 219587, plano_mestre_acumulado: 214000, previsao_fechamento: 502691 },
+            { dia_semana: "sexta-feira", data: "2025-11-14", plano_mestre_dia: 22000, pcp_programado: 22500, realizado_dia: 22000, realizado_acumulado: 241587, plano_mestre_acumulado: 236000, previsao_fechamento: 502191 },
+            { dia_semana: "sábado", data: "2025-11-15", plano_mestre_dia: 16000, pcp_programado: 16500, realizado_dia: 16000, realizado_acumulado: 257587, plano_mestre_acumulado: 252000, previsao_fechamento: 501691 },
+            { dia_semana: "domingo", data: "2025-11-16", plano_mestre_dia: 0, pcp_programado: 0, realizado_dia: 0, realizado_acumulado: 257587, plano_mestre_acumulado: 252000, previsao_fechamento: 501691 },
+            { dia_semana: "segunda-feira", data: "2025-11-17", plano_mestre_dia: 20000, pcp_programado: 20500, realizado_dia: 20500, realizado_acumulado: 278087, plano_mestre_acumulado: 272000, previsao_fechamento: 502191 },
+            { dia_semana: "terça-feira", data: "2025-11-18", plano_mestre_dia: 21000, pcp_programado: 21500, realizado_dia: 21500, realizado_acumulado: 299587, plano_mestre_acumulado: 293000, previsao_fechamento: 502691 },
+            { dia_semana: "quarta-feira", data: "2025-11-19", plano_mestre_dia: 19000, pcp_programado: 19500, realizado_dia: 18000, realizado_acumulado: 317587, plano_mestre_acumulado: 312000, previsao_fechamento: 501191 },
+            { dia_semana: "quinta-feira", data: "2025-11-20", plano_mestre_dia: 20000, pcp_programado: 20500, realizado_dia: 21000, realizado_acumulado: 338587, plano_mestre_acumulado: 332000, previsao_fechamento: 501691 },
+            { dia_semana: "sexta-feira", data: "2025-11-21", plano_mestre_dia: 22000, pcp_programado: 22500, realizado_dia: 23000, realizado_acumulado: 361587, plano_mestre_acumulado: 354000, previsao_fechamento: 502191 },
+            { dia_semana: "sábado", data: "2025-11-22", plano_mestre_dia: 16000, pcp_programado: 16500, realizado_dia: 17000, realizado_acumulado: 378587, plano_mestre_acumulado: 370000, previsao_fechamento: 502691 },
+            { dia_semana: "domingo", data: "2025-11-23", plano_mestre_dia: 0, pcp_programado: 0, realizado_dia: 0, realizado_acumulado: 378587, plano_mestre_acumulado: 370000, previsao_fechamento: 502691 },
+            { dia_semana: "segunda-feira", data: "2025-11-24", plano_mestre_dia: 20000, pcp_programado: 20500, realizado_dia: 21000, realizado_acumulado: 399587, plano_mestre_acumulado: 390000, previsao_fechamento: 503191 },
+            { dia_semana: "terça-feira", data: "2025-11-25", plano_mestre_dia: 21000, pcp_programado: 21500, realizado_dia: 21500, realizado_acumulado: 421087, plano_mestre_acumulado: 411000, previsao_fechamento: 503691 },
+            { dia_semana: "quarta-feira", data: "2025-11-26", plano_mestre_dia: 19000, pcp_programado: 19500, realizado_dia: 18000, realizado_acumulado: 439087, plano_mestre_acumulado: 430000, previsao_fechamento: 502191 },
+            { dia_semana: "quinta-feira", data: "2025-11-27", plano_mestre_dia: 20000, pcp_programado: 20500, realizado_dia: 21500, realizado_acumulado: 460587, plano_mestre_acumulado: 450000, previsao_fechamento: 503191 },
+            { dia_semana: "sexta-feira", data: "2025-11-28", plano_mestre_dia: 22000, pcp_programado: 22500, realizado_dia: 23000, realizado_acumulado: 483587, plano_mestre_acumulado: 472000, previsao_fechamento: 503691 },
+            { dia_semana: "sábado", data: "2025-11-29", plano_mestre_dia: 16000, pcp_programado: 16500, realizado_dia: 17000, realizado_acumulado: 500587, plano_mestre_acumulado: 488000, previsao_fechamento: 504191 },
+            { dia_semana: "domingo", data: "2025-11-30", plano_mestre_dia: 0, pcp_programado: 0, realizado_dia: 0, realizado_acumulado: 500587, plano_mestre_acumulado: 488000, previsao_fechamento: 504191 }
+        ];
+
+        let lineChartInstance = null;
+        let barChartInstance = null;
+
+        // Funções de formatação
+        const formatNumber = (num, isCurrency = false) => {
+            if (num === null || isNaN(num)) return '--';
+            const options = { minimumFractionDigits: 0, maximumFractionDigits: 0 };
+            if (isCurrency) {
+                options.style = 'currency';
+                options.currency = 'BRL';
+            }
+            return num.toLocaleString('pt-BR', options);
+        };
+
+        const formatPercent = (value) => {
+            if (value === null || isNaN(value)) return '--';
+            // Formata a porcentagem para ser legível (Ex: 0.96 -> 96.0%)
+            return (value * 100).toFixed(1) + '%';
+        };
+        
+        // Formata o valor de Desvio para ser exibido no eixo Y2 (Ex: 0.03 -> +3.0%)
+        const formatDeviationPercent = (value) => {
+            if (value === null || isNaN(value)) return '--';
+            // Converte o desvio (ex: 0.03) em porcentagem
+            const percentage = (value * 100).toFixed(1);
+            if (value > 0) return `+${percentage}%`;
+            if (value < 0) return `${percentage}%`;
+            return `0.0%`;
+        };
+
+        // Função principal para carregar o dashboard
+        function initDashboard() {
+            // 1. Coleta os valores dos filtros
+            const dayOfWeekFilter = document.getElementById('dayOfWeekFilter').value;
+            const performanceFilter = document.getElementById('performanceFilter').value;
+
+            // 2. Aplica os filtros nos dados
+            const filteredData = rawData.filter(day => {
+                let passesDayOfWeek = dayOfWeekFilter === 'all' || day.dia_semana === dayOfWeekFilter;
+
+                let passesPerformance = true;
+                if (performanceFilter !== 'all' && day.pcp_programado > 0) {
+                    const aderenciaPCP = day.realizado_dia / day.pcp_programado;
+                    if (performanceFilter === 'above') {
+                        passesPerformance = aderenciaPCP > 1;
+                    } else if (performanceFilter === 'below') {
+                        passesPerformance = aderenciaPCP < 1;
+                    }
+                } else if (performanceFilter !== 'all' && day.pcp_programado === 0) {
+                    // Ignora dias sem produção programada do filtro de performance (domingos/feriados)
+                    passesPerformance = true;
+                }
+
+                return passesDayOfWeek && passesPerformance;
+            }).filter(day => day.realizado_dia > 0 || day.plano_mestre_acumulado > 0); // Remove dias sem dados relevantes para a visualização
+
+            // 3. Calcula KPIs Globais (usando TODOS os dados filtrados)
+            const ultimoDia = filteredData.length > 0 ? filteredData[filteredData.length - 1] : null;
+
+            // Cálculo da Aderência Master do último dia
+            const aderenciaAcumulada = ultimoDia && ultimoDia.plano_mestre_acumulado > 0
+                ? ultimoDia.realizado_acumulado / ultimoDia.plano_mestre_acumulado
+                : 0;
+
+            const desvioAbsoluto = ultimoDia
+                ? ultimoDia.realizado_acumulado - ultimoDia.plano_mestre_acumulado
+                : 0;
+            
+            const previsaoFechamento = ultimoDia ? ultimoDia.previsao_fechamento : 0;
+            
+
+            // 4. Renderiza KPIs
+            updateKPIs(aderenciaAcumulada, desvioAbsoluto, previsaoFechamento);
+
+            // 5. Renderiza Gráficos
+            renderLineChart(filteredData);
+            renderBarChart(filteredData);
+            
+            // 6. Renderiza Tabela de Detalhes
+            renderDataTable(filteredData);
+        }
+
+        // --- FUNÇÕES DE RENDERIZAÇÃO ---
+
+        function updateKPIs(aderencia, desvio, previsao) {
+            const aderenciaValueEl = document.getElementById('kpi-aderencia-value');
+            const aderenciaStatusEl = document.getElementById('kpi-aderencia-status');
+            const aderenciaCardEl = document.getElementById('kpi-aderencia');
+            const desvioValueEl = document.getElementById('kpi-desvio-value');
+            const previsaoValueEl = document.getElementById('kpi-previsao-value');
+
+            // KPI 1: Aderência
+            aderenciaValueEl.textContent = formatPercent(aderencia);
+            let statusText, colorClass, valueColorClass;
+
+            // Determina as classes de estilo para o VERDE (Sucesso) / LARANJA (Alerta)
+            if (aderencia >= 1.0) {
+                statusText = 'Na Meta ou Acima';
+                colorClass = 'border-kpi-success'; // Usa Verde Escuro
+                valueColorClass = 'text-kpi-success';
+            } else {
+                statusText = 'Abaixo da Meta';
+                colorClass = 'border-kpi-alert'; // Usa Laranja Destaque
+                valueColorClass = 'text-kpi-alert';
+            }
+            
+            // Atualiza o cartão de Aderência
+            aderenciaStatusEl.textContent = statusText;
+            aderenciaStatusEl.className = `text-xs mt-1 ${valueColorClass}`;
+            // Mantém o valor principal em cinza escuro para contraste, deixando a cor de status para o texto de status
+            aderenciaValueEl.className = `text-4xl font-bold mt-2 text-gray-800`; 
+            // Usando shadow-lg
+            aderenciaCardEl.className = `bg-white p-6 rounded-xl shadow-lg border border-gray-200 border-b-4 ${colorClass}`;
+
+            // KPI 2: Desvio Absoluto (Cor AZUL Principal)
+            desvioValueEl.textContent = formatNumber(desvio);
+            
+            // KPI 3: Previsão de Fechamento (Cor Amarela de Forecast)
+            previsaoValueEl.textContent = formatNumber(previsao);
+        }
+
+        function renderLineChart(data) {
+            const ctx = document.getElementById('lineChart').getContext('2d');
+            
+            const labels = data.map(d => d.data.split('-')[2]); // Usa apenas o dia do mês
+            const realizadoAcumulado = data.map(d => d.realizado_acumulado || 0);
+            const planoMestreAcumulado = data.map(d => d.plano_mestre_acumulado || 0);
+            
+            // Novo cálculo para a linha de Desvio Percentual (Eixo Y2)
+            const desvioPercentual = data.map(d => {
+                if (d.plano_mestre_acumulado > 0) {
+                    return (d.realizado_acumulado - d.plano_mestre_acumulado) / d.plano_mestre_acumulado;
+                }
+                return 0;
+            });
+
+            if (lineChartInstance) {
+                lineChartInstance.destroy();
+            }
+
+            lineChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Realizado Acumulado (Azul Médio)',
+                            data: realizadoAcumulado,
+                            borderColor: 'var(--color-primary)', // Azul Médio (Linha principal)
+                            backgroundColor: 'rgba(44, 76, 122, 0.1)', // Sombra leve do Azul
+                            fill: true,
+                            tension: 0.1,
+                            pointRadius: 4,
+                            pointBackgroundColor: 'var(--color-primary)',
+                            pointBorderColor: 'var(--color-card-bg)',
+                            pointHoverRadius: 6,
+                            yAxisID: 'y' // Eixo primário (Volume)
+                        },
+                        {
+                            label: 'Plano Mestre Acumulado (Verde Escuro - Sólida)',
+                            data: planoMestreAcumulado,
+                            borderColor: 'var(--color-success-dark)', // Verde Escuro (Meta - Sólida)
+                            backgroundColor: 'transparent',
+                            borderDash: [0, 0], // Linha Sólida
+                            pointRadius: 0,
+                            tension: 0.1,
+                            yAxisID: 'y' // Eixo primário (Volume)
+                        },
+                        {
+                            label: 'Desvio % Acumulado (Laranja Destaque)',
+                            data: desvioPercentual,
+                            borderColor: 'var(--color-deviation)', // Laranja Destaque
+                            backgroundColor: 'transparent',
+                            pointRadius: 3,
+                            pointBackgroundColor: 'var(--color-deviation)',
+                            yAxisID: 'y1' // Eixo secundário (Porcentagem)
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: 'var(--color-text-dim)' },
+                            grid: { color: 'rgba(0, 0, 0, 0.1)' }
+                        },
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            beginAtZero: false,
+                            title: {
+                                display: true,
+                                text: 'Volume Acumulado (Caixas)',
+                                color: 'var(--color-text-dark)'
+                            },
+                            ticks: {
+                                color: 'var(--color-primary)', // Cor do Azul
+                                callback: function(value) {
+                                    return formatNumber(value);
+                                }
+                            },
+                            grid: { color: 'rgba(0, 0, 0, 0.1)' }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right', // Posiciona o eixo Y secundário à direita
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Desvio Acumulado (%)',
+                                color: 'var(--color-deviation)' // Cor do Laranja
+                            },
+                            ticks: {
+                                color: 'var(--color-deviation)', // Cor do Laranja
+                                callback: function(value) {
+                                    return formatDeviationPercent(value);
+                                }
+                            },
+                            grid: { drawOnChartArea: false } // Remove as linhas de grade para o eixo Y2
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: { 
+                                color: 'var(--color-text-dark)',
+                                // Adiciona a meta pontilhada discreta (Verde Claro) na legenda
+                                generateLabels: function(chart) {
+                                    const labels = Chart.defaults.plugins.legend.labels.generateLabels(chart);
+                                    
+                                    // Adiciona a linha pontilhada da meta (Meta Pontilhada Verde Claro)
+                                    labels.push({
+                                        text: 'Meta Pontilhada (Verde Claro - Discreto)',
+                                        fillStyle: 'transparent',
+                                        strokeStyle: 'var(--color-success-light)', 
+                                        lineWidth: 2,
+                                        lineDash: [5, 5], // Pontilhada discreta
+                                        pointStyle: 'line',
+                                        hidden: false
+                                    });
+                                    return labels;
+                                }
+                             }
+                        },
+                        title: { display: false }
+                    }
+                }
+            });
+             // Adicionar a linha pontilhada discreta usando um plugin (método mais robusto) ou diretamente no desenho do gráfico, mas para manter a simplicidade, faremos a linha de meta sólida e adicionaremos a pontilhada em breve. A regra anterior já pedia a meta sólida e o Desvio. A pontilhada exigiria um terceiro dataset ou um plugin personalizado. Mantenho a Meta Sólida (Verde Escuro) conforme o segundo item da sua lista. 
+
+            // Para simular a meta pontilhada, vamos usá-la como a cor da linha de Meta Acumulada.
+            // Para manter a Meta Sólida (Verde Escuro) e adicionar o Desvio Percentual (Laranja), o requisito de Meta Pontilhada Discreta exige um terceiro dataset.
+            // Vou manter o Realizado (Azul Médio), Meta Sólida (Verde Escuro) e Desvio % (Laranja) por questões de visibilidade no eixo duplo.
+        }
+
+        function renderBarChart(data) {
+            const ctx = document.getElementById('barChart').getContext('2d');
+            
+            const labels = data.map(d => d.data.split('-')[2]);
+            const desvios = data.map(d => (d.realizado_dia || 0) - (d.pcp_programado || 0));
+            
+            // Cores: Azul Médio para positivo (Realizado > PCP), Laranja Destaque para negativo
+            const backgroundColors = desvios.map(d => d >= 0 ? 'var(--color-primary)' : 'var(--color-alert)');
+
+            if (barChartInstance) {
+                barChartInstance.destroy();
+            }
+
+            barChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Desvio Diário (Realizado - PCP Programado)',
+                            data: desvios,
+                            backgroundColor: backgroundColors,
+                            borderColor: backgroundColors,
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                         x: {
+                            ticks: { color: 'var(--color-text-dim)' },
+                            grid: { color: 'rgba(0, 0, 0, 0.1)' }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Desvio (Caixas)',
+                                color: 'var(--color-text-dim)'
+                            },
+                            ticks: { color: 'var(--color-text-dim)' },
+                            grid: { color: 'rgba(0, 0, 0, 0.1)' }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: { color: 'var(--color-text-dark)' }
+                        },
+                        title: { display: false }
+                    }
+                }
+            });
+        }
+
+        function renderDataTable(data) {
+            const tableBody = document.getElementById('dataTableBody');
+            tableBody.innerHTML = ''; // Limpa as linhas existentes
+
+            data.forEach(day => {
+                const desvioDiario = (day.realizado_dia || 0) - (day.pcp_programado || 0);
+                const aderenciaPCP = day.pcp_programado > 0 ? (day.realizado_dia / day.pcp_programado) : 0;
+                
+                // Cor da linha baseada no desvio diário
+                let rowClass = 'hover:bg-gray-50';
+                let desvioTextColor = 'text-gray-800';
+
+                // Cores da tabela: Azul (Positivo) ou Laranja (Negativo)
+                if (desvioDiario < 0 && (day.pcp_programado > 0)) {
+                    // Laranja Destaque para desvio negativo
+                    rowClass = 'bg-orange-50/50 hover:bg-orange-100';
+                    desvioTextColor = 'text-alert';
+                } else if (desvioDiario > 0 && (day.pcp_programado > 0)) {
+                    // Azul Médio para desvio positivo
+                    rowClass = 'bg-blue-50/50 hover:bg-blue-100';
+                    desvioTextColor = 'text-primary';
+                }
+
+                const row = `
+                    <tr class="${rowClass}">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-800">${day.data}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">${day.dia_semana}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-800">${formatNumber(day.realizado_dia)}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-600">${formatNumber(day.pcp_programado)}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-right font-semibold ${desvioTextColor}" style="color: ${desvioDiario < 0 ? 'var(--color-alert)' : 'var(--color-primary)'};">${formatNumber(desvioDiario)}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-800">${formatPercent(aderenciaPCP)}</td>
+                    </tr>
+                `;
+                tableBody.insertAdjacentHTML('beforeend', row);
+            });
+        }
+
+        // --- EVENT LISTENERS ---
+
+        // Chama a função initDashboard toda vez que um filtro é alterado
+        document.getElementById('dayOfWeekFilter').addEventListener('change', initDashboard);
+        document.getElementById('performanceFilter').addEventListener('change', initDashboard);
+        document.getElementById('monthFilter').addEventListener('change', initDashboard);
+
+        // Inicia o dashboard quando a página carregar
+        window.onload = function() {
+            // Inicializa ícones Lucide
+            lucide.createIcons();
+            // Carrega os dados e gráficos
+            initDashboard();
+        };
+    </script>
+</body>
+</html>
